@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EPL to AFL Converter</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .animate-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- Icons ---
+        const ArrowRight = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>;
+        const Refresh = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>;
+        const Shield = () => <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+
+        const Converter = () => {
+            const [selectedEPL, setSelectedEPL] = useState("");
+            const [match, setMatch] = useState(null);
+
+            // The Logic Engine
+            const mappings = {
+                "Arsenal": {
+                    aflName: "Essendon Bombers",
+                    colors: ["#CC2031", "#000000"],
+                    mascot: "✈️",
+                    reason: "Red & Black giants. Both are historically massive clubs with a 'Big 4' status that have suffered a long drought since their 'Invincibles' era (Arsenal 2004, Essendon 2000). Huge fanbases, constantly expecting to return to the top."
+                },
+                "Aston Villa": {
+                    aflName: "Carlton Blues",
+                    colors: ["#0E1E2D", "#FFFFFF"],
+                    mascot: "🚙",
+                    reason: "Old money and history. Both were founders of their leagues and dominated the early 20th century. After years of mediocrity, both are currently surging back up the ladder to reclaim their place among the elite."
+                },
+                "Bournemouth": {
+                    aflName: "Gold Coast Suns",
+                    colors: ["#E11D37", "#FFD510"],
+                    mascot: "☀️",
+                    reason: "The beach vibe. Small stadiums, coastal location, and bright red/yellow kits. Historically smaller clubs that are trying to build a culture in a non-traditional location."
+                },
+                "Brentford": {
+                    aflName: "GWS Giants",
+                    colors: ["#F47920", "#30353A"],
+                    mascot: "🍊",
+                    reason: "Moneyball and Modernity. Both are relatively 'new' to the top flight (or brand new), run very smartly with data-driven recruitment, and punch well above their weight against the big historic clubs."
+                },
+                "Brighton": {
+                    aflName: "Fremantle Dockers",
+                    colors: ["#2A0D54", "#FFFFFF"],
+                    mascot: "⚓",
+                    reason: "Cool, coastal, and hipster. Brighton are the 'Seagulls', Freo are the 'Dockers'. Both are stylish, often the neutral's favorite second team, but haven't won the big trophy yet."
+                },
+                "Chelsea": {
+                    aflName: "West Coast Eagles",
+                    colors: ["#003087", "#F2A900"],
+                    mascot: "🦅",
+                    reason: "Wealth and West. Both come from the wealthy side of town (West London / Perth's Western Suburbs). Became dominant powerhouses in the 90s/2000s. Often disliked by others for their money and arrogance."
+                },
+                "Crystal Palace": {
+                    aflName: "North Melbourne Kangaroos",
+                    colors: ["#013B9F", "#FFFFFF"],
+                    mascot: "🦘",
+                    reason: "The scrappers. South London vs North Melbourne. Both wear stripes, have distinct local identities, are rarely the richest club, but have a fierce fighting spirit to survive in the top flight."
+                },
+                "Everton": {
+                    aflName: "Adelaide Crows",
+                    colors: ["#002B5C", "#E21937", "#FFD200"],
+                    mascot: "🐦",
+                    reason: "The Sleeping Giants. Massive clubs with huge stadiums and history that have been frustratingly mid-table or fighting battles they shouldn't be. The 'Pride of the City' that often feels overshadowed."
+                },
+                "Fulham": {
+                    aflName: "Melbourne Demons",
+                    colors: ["#0F1F40", "#CC2031"],
+                    mascot: "🔱",
+                    reason: "Posh and Proper. Fulham has Craven Cottage; Melbourne has the MCC. Both represent the 'establishment', cheese platters, nice wine, and a very old, traditional history."
+                },
+                "Leicester City": {
+                    aflName: "Western Bulldogs",
+                    colors: ["#014896", "#C70136"],
+                    mascot: "🐶",
+                    reason: "The Fairytale. Leicester won the EPL in 2016; The Bulldogs won the AFL in 2016. Both broke massive droughts from out of nowhere. Working-class roots and blue colours."
+                },
+                "Liverpool": {
+                    aflName: "Port Adelaide Power",
+                    colors: ["#000000", "#008A99", "#FFFFFF"],
+                    mascot: "⚡",
+                    reason: "Tribalism and History. 'You'll Never Walk Alone' vs 'Never Tear Us Apart'. Both are working-class port clubs with a 'Us Against the World' mentality and an incredibly intense home crowd."
+                },
+                "Manchester City": {
+                    aflName: "Geelong Cats",
+                    colors: ["#1C3C63", "#FFFFFF"],
+                    mascot: "🐈",
+                    reason: "The Well-Oiled Machine. Dominant success in the modern era. While Man City has oil money, Geelong has a regional monopoly, but the result is the same: they win constantly and are run perfectly."
+                },
+                "Manchester United": {
+                    aflName: "Collingwood Magpies",
+                    colors: ["#000000", "#FFFFFF"],
+                    mascot: "🦅",
+                    reason: "The Biggest and the Baddest. The biggest brand in the league. You either love them or hate them (mostly hate them). Massive history, massive crowds, and always in the headlines."
+                },
+                "Newcastle United": {
+                    aflName: "Richmond Tigers",
+                    colors: ["#000000", "#FED102"],
+                    mascot: "🐅",
+                    reason: "The Army. The 'Toon Army' and the 'Tiger Army' are forces of nature. Both clubs were sleeping giants for decades before exploding back to life. Black & White stripes (EPL) meets Yellow & Black Sash (AFL)."
+                },
+                "Nottingham Forest": {
+                    aflName: "Hawthorn Hawks",
+                    colors: ["#4D2004", "#FBBF15"],
+                    mascot: "🦅",
+                    reason: "Historic Dynasties. Forest won back-to-back European Cups; Hawthorn won back-to-back-to-back Premierships. Both have unique colours and a history of winning when no one expects it."
+                },
+                "Southampton": {
+                    aflName: "Sydney Swans",
+                    colors: ["#ED171F", "#FFFFFF"],
+                    mascot: "🦢",
+                    reason: "Red and White. The colours match perfectly. While Sydney is more successful historically, both clubs are known for a specific culture (The 'Bloods' vs The 'Saints') and consistent competitive effort."
+                },
+                "Tottenham Hotspur": {
+                    aflName: "St Kilda Saints",
+                    colors: ["#000000", "#FFFFFF", "#C70136"],
+                    mascot: "😇",
+                    reason: "Pain. Pure and simple. Both clubs have won one major trophy a lifetime ago (1966 for Saints, 1961 for Spurs) and have found creative ways to break their fans' hearts ever since."
+                },
+                "West Ham United": {
+                    aflName: "Brisbane Lions",
+                    colors: ["#7A003C", "#FDBE57"],
+                    mascot: "🦁",
+                    reason: "The Anthems. 'I'm Forever Blowing Bubbles' vs 'Take Me Home, Country Roads'. While Brisbane is more successful recently, the vibe of a deeply loyal, loud, distinct fanbase matches well."
+                }
+            };
+
+            const handleSelect = (e) => {
+                const team = e.target.value;
+                setSelectedEPL(team);
+                if (team && mappings[team]) {
+                    setMatch(null); // Reset to trigger anim
+                    setTimeout(() => setMatch(mappings[team]), 50);
+                } else {
+                    setMatch(null);
+                }
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-slate-900">
+                    
+                    {/* Header */}
+                    <div className="text-center mb-8">
+                        <div className="flex justify-center items-center gap-3 mb-2">
+                            <Shield className="text-blue-400" />
+                            <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">
+                                EPL to AFL
+                            </h1>
+                        </div>
+                        <p className="text-slate-400 text-sm">Find your Australian twin based on vibes, history & success.</p>
+                    </div>
+
+                    {/* Selector */}
+                    <div className="w-full max-w-md bg-slate-800 rounded-xl p-6 shadow-2xl border border-slate-700">
+                        <label className="block text-slate-300 mb-2 font-medium">Select your Premier League Team</label>
+                        <select 
+                            className="w-full p-4 rounded-lg bg-slate-900 border border-slate-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none text-lg"
+                            value={selectedEPL}
+                            onChange={handleSelect}
+                        >
+                            <option value="">-- Choose Team --</option>
+                            {Object.keys(mappings).sort().map(team => (
+                                <option key={team} value={team}>{team}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Result Card */}
+                    {match && (
+                        <div className="mt-8 w-full max-w-md animate-in">
+                            <div className="flex justify-center mb-4">
+                                <ArrowRight />
+                            </div>
+
+                            <div className="bg-white rounded-xl overflow-hidden shadow-2xl text-slate-900">
+                                {/* Team Header */}
+                                <div 
+                                    className="p-8 text-center relative"
+                                    style={{ 
+                                        backgroundColor: match.colors[0], 
+                                        color: match.colors[1] || 'white'
+                                    }}
+                                >
+                                    <div className="text-6xl mb-4 filter drop-shadow-md">
+                                        {match.mascot}
+                                    </div>
+                                    <h2 className="text-3xl font-extrabold uppercase tracking-tight">
+                                        {match.aflName}
+                                    </h2>
+                                </div>
+
+                                {/* Explanation */}
+                                <div className="p-6 bg-slate-50">
+                                    <div className="inline-block px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold uppercase tracking-wide mb-3">
+                                        The Logic
+                                    </div>
+                                    <p className="text-lg leading-relaxed text-slate-700">
+                                        {match.reason}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button 
+                                onClick={() => { setSelectedEPL(""); setMatch(null); }}
+                                className="mt-6 mx-auto flex items-center gap-2 text-slate-500 hover:text-white transition-colors"
+                            >
+                                <Refresh /> Start Over
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Converter />);
+    </script>
+</body>
+</html>
+
+
